@@ -7,6 +7,7 @@ from modules.booking import RoomHashTable, BookingBST, quick_sort_rooms, binary_
 from modules.book_exchange import render_barter_ui
 
 # 실행 환경: Streamlit 웹 UI (요구사항 4번 - 실행 환경 명시)
+# CRITICAL: layout="wide" prevents container compression
 st.set_page_config(page_title="Gachon Campus Finder", page_icon="🏫", layout="wide")
 
 # 데이터 로드
