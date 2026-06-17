@@ -2,7 +2,7 @@
   "_source": "Gachon University Campus Map / Kakao Maps API Reference",
   "buildings": {
     "가천관 (Gachon Hall)": {
-      "coordinates": [10, 20],
+      "coordinates": [716, 72],
       "neighbors": {
         "AI관 (AI Building)": 3,
         "중앙도서관 (Central Library)": 5,
