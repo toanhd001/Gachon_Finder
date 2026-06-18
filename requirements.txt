@@ -3,3 +3,4 @@ pandas
 networkx
 matplotlib
 mysql-connector-python
+graphviz

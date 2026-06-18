@@ -1,6 +1,7 @@
 import streamlit as st
 import json
 import os
+import base64
 from modules.navigation import CampusGraph, render_navigation_tab
 from modules.booking import RoomHashTable, BookingBST, quick_sort_rooms, binary_search_by_capacity, \
     filter_rooms_by_capacity, recommend_rooms
@@ -16,6 +17,7 @@ NAV_OPTIONS = [NAV_HOME, NAV_ANALYTICS, NAV_BARTER]
 
 # 데이터 로드
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+ASSETS_DIR = os.path.join(BASE_DIR, "assets")
 with open(os.path.join(BASE_DIR, 'data', 'campus_map.json'), 'r', encoding='utf-8') as f:
     map_data = json.load(f)
 with open(os.path.join(BASE_DIR, 'data', 'facilities.json'), 'r', encoding='utf-8') as f:
@@ -37,6 +39,11 @@ def inject_layout_styles():
     st.markdown(
         """
         <style>
+        /* Reduce default top padding so the hero image sits near the top */
+        section[data-testid="stMain"] .block-container {
+            padding-top: 1.5rem;
+        }
+
         section[data-testid="stSidebar"] {
             background-color: var(--background-color);
             color: var(--text-color);
@@ -49,62 +56,189 @@ def inject_layout_styles():
         section[data-testid="stSidebar"] .stMarkdown h3,
         section[data-testid="stSidebar"] [data-testid="stCaptionContainer"],
         section[data-testid="stSidebar"] [data-testid="stCaptionContainer"] p,
-        section[data-testid="stSidebar"] label,
-        section[data-testid="stSidebar"] .stRadio label,
-        section[data-testid="stSidebar"] .stRadio label span,
-        section[data-testid="stSidebar"] .stRadio label p,
-        section[data-testid="stSidebar"] .stRadio div[role="radiogroup"] label {
+        section[data-testid="stSidebar"] label {
             color: var(--text-color);
         }
 
-        section[data-testid="stSidebar"] .stRadio label {
-            font-weight: 600;
+        /* ===== Sidebar navigation as full-width cards ===== */
+        section[data-testid="stSidebar"] .stRadio > label {
+            display: none;
+        }
+
+        section[data-testid="stSidebar"] .stRadio div[role="radiogroup"] {
+            display: flex;
+            flex-direction: column;
+            gap: 0.6rem;
+        }
+
+        /* Hide the default radio circle */
+        section[data-testid="stSidebar"] .stRadio div[role="radiogroup"] label > div:first-child {
+            display: none !important;
+        }
+
+        /* Each option becomes a card */
+        section[data-testid="stSidebar"] .stRadio div[role="radiogroup"] > label {
+            display: flex;
+            align-items: center;
+            width: 100%;
+            margin: 0;
+            padding: 0.85rem 1rem;
+            border-radius: 8px;
+            border: 1px solid color-mix(in srgb, var(--text-color) 12%, transparent);
+            background: var(--secondary-background-color);
+            cursor: pointer;
+            transition: all 0.18s ease-in-out;
+            box-shadow: 0 1px 2px color-mix(in srgb, #1e3a8a 6%, transparent);
+        }
+
+        /* Label text + icon sizing */
+        section[data-testid="stSidebar"] .stRadio div[role="radiogroup"] > label p {
+            font-size: 1.05rem;
+            font-weight: 700;
+            color: var(--text-color);
+            margin: 0;
+            transition: color 0.18s ease-in-out;
+        }
+
+        /* Enlarge the leading emoji icon for visual emphasis */
+        section[data-testid="stSidebar"] .stRadio div[role="radiogroup"] > label p::first-letter {
+            font-size: 1.4rem;
+            margin-right: 0.15rem;
+        }
+
+        /* Hover: light blue background, highlighted text */
+        section[data-testid="stSidebar"] .stRadio div[role="radiogroup"] > label:hover {
+            background: #e0f2fe;
+            border-color: #7dd3fc;
+            transform: translateX(2px);
+            box-shadow: 0 4px 12px color-mix(in srgb, #2563eb 14%, transparent);
+        }
+        section[data-testid="stSidebar"] .stRadio div[role="radiogroup"] > label:hover p {
+            color: #0369a1;
+        }
+
+        /* Active (checked) option: primary blue background, white text */
+        section[data-testid="stSidebar"] .stRadio div[role="radiogroup"] > label:has(input:checked) {
+            background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+            border-color: #1d4ed8;
+            box-shadow: 0 6px 18px color-mix(in srgb, #2563eb 35%, transparent);
+        }
+        section[data-testid="stSidebar"] .stRadio div[role="radiogroup"] > label:has(input:checked) p {
+            color: #ffffff;
+        }
+        section[data-testid="stSidebar"] .stRadio div[role="radiogroup"] > label:has(input:checked):hover {
+            transform: none;
         }
 
         .welcome-hero {
+            position: relative;
+            overflow: hidden;
             background: linear-gradient(
-                135deg,
-                color-mix(in srgb, var(--secondary-background-color) 92%, #1e3a5f) 0%,
-                var(--secondary-background-color) 55%,
-                color-mix(in srgb, var(--secondary-background-color) 88%, #2563eb) 100%
+                125deg,
+                #1e3a8a 0%,
+                #2563eb 38%,
+                #0891b2 72%,
+                #7c3aed 100%
             );
-            border: 1px solid color-mix(in srgb, var(--text-color) 12%, transparent);
-            border-radius: 18px;
-            padding: 3rem 2.5rem 2.75rem;
+            border: 1px solid color-mix(in srgb, #ffffff 18%, transparent);
+            border-radius: 20px;
+            padding: 0;
             margin-bottom: 2rem;
             text-align: center;
-            box-shadow: 0 8px 32px color-mix(in srgb, #1e3a5f 8%, transparent);
+            box-shadow: 0 16px 40px color-mix(in srgb, #1e3a8a 28%, transparent);
+        }
+        .welcome-hero .hero-visual {
+            width: 100%;
+            max-height: 280px;
+            object-fit: cover;
+            display: block;
+            border-radius: 20px 20px 0 0;
+            opacity: 0.95;
+        }
+        .welcome-hero .hero-content {
+            padding: 1.75rem 2rem 2.1rem;
+            background: linear-gradient(
+                180deg,
+                color-mix(in srgb, #0f172a 10%, transparent) 0%,
+                color-mix(in srgb, #0f172a 35%, transparent) 100%
+            );
         }
         .welcome-hero .hero-eyebrow {
             font-size: 0.72rem;
             font-weight: 700;
             letter-spacing: 0.22em;
             text-transform: uppercase;
-            color: color-mix(in srgb, var(--text-color) 55%, #2563eb);
-            margin-bottom: 0.85rem;
+            color: #bfdbfe;
+            margin-bottom: 0.75rem;
         }
         .welcome-hero .hero-title {
-            font-size: 2.65rem;
+            font-size: 2.15rem;
             font-weight: 800;
-            letter-spacing: 0.06em;
-            color: var(--text-color);
-            margin: 0 0 0.65rem;
-            line-height: 1.15;
+            letter-spacing: 0.05em;
+            color: #ffffff;
+            margin: 0 0 0.55rem;
+            line-height: 1.2;
+            text-shadow: 0 2px 12px color-mix(in srgb, #0f172a 35%, transparent);
         }
         .welcome-hero .hero-subtitle {
-            font-size: 1.12rem;
+            font-size: 1rem;
             font-weight: 600;
-            color: color-mix(in srgb, var(--text-color) 88%, #2563eb);
-            margin: 0 0 1.1rem;
+            color: #e0f2fe;
+            margin: 0 0 0.85rem;
             line-height: 1.5;
         }
         .welcome-hero .hero-desc {
-            font-size: 0.98rem;
-            color: var(--text-color);
-            opacity: 0.82;
+            font-size: 0.92rem;
+            color: #f8fafc;
+            opacity: 0.92;
             line-height: 1.75;
             max-width: 820px;
             margin: 0 auto;
+        }
+        .visual-showcase-wrap {
+            border-radius: 16px;
+            overflow: hidden;
+            border: 1px solid color-mix(in srgb, #2563eb 22%, transparent);
+            margin: 0.25rem 0 1.5rem;
+            box-shadow: 0 10px 28px color-mix(in srgb, #2563eb 10%, transparent);
+        }
+        .module-card-tag {
+            display: inline-block;
+            font-size: 0.68rem;
+            font-weight: 700;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            color: #2563eb;
+            background: color-mix(in srgb, #2563eb 12%, transparent);
+            border: 1px solid color-mix(in srgb, #2563eb 28%, transparent);
+            border-radius: 999px;
+            padding: 0.2rem 0.65rem;
+            margin-bottom: 0.75rem;
+        }
+        .module-card-shell {
+            border-radius: 14px;
+            overflow: hidden;
+            border: 1px solid color-mix(in srgb, var(--text-color) 10%, transparent);
+            background: var(--secondary-background-color);
+            height: 100%;
+        }
+        .module-card-shell.shell-map {
+            border-top: 4px solid #0ea5e9;
+        }
+        .module-card-shell.shell-resource {
+            border-top: 4px solid #22c55e;
+        }
+        .module-card-shell.shell-barter {
+            border-top: 4px solid #f97316;
+        }
+        .module-card-image {
+            width: 100%;
+            height: 140px;
+            object-fit: cover;
+            display: block;
+        }
+        .module-card-body {
+            padding: 0.9rem 1rem 1.1rem;
         }
         .section-heading {
             font-size: 1.05rem;
@@ -120,18 +254,20 @@ def inject_layout_styles():
             margin-bottom: 0.65rem;
             letter-spacing: 0.02em;
         }
-        .module-card-tag {
-            display: inline-block;
-            font-size: 0.68rem;
-            font-weight: 700;
-            letter-spacing: 0.12em;
-            text-transform: uppercase;
-            color: #2563eb;
-            background: color-mix(in srgb, #2563eb 12%, transparent);
-            border: 1px solid color-mix(in srgb, #2563eb 28%, transparent);
-            border-radius: 999px;
-            padding: 0.2rem 0.65rem;
-            margin-bottom: 0.75rem;
+        .module-card-tag.tag-map {
+            color: #0369a1;
+            background: #e0f2fe;
+            border: 1px solid #7dd3fc;
+        }
+        .module-card-tag.tag-resource {
+            color: #15803d;
+            background: #dcfce7;
+            border: 1px solid #86efac;
+        }
+        .module-card-tag.tag-barter {
+            color: #c2410c;
+            background: #ffedd5;
+            border: 1px solid #fdba74;
         }
         .module-card-desc {
             font-size: 0.9rem;
@@ -143,104 +279,232 @@ def inject_layout_styles():
             font-weight: 700;
             opacity: 1;
         }
+        .flow-section-caption {
+            font-size: 0.88rem;
+            color: var(--text-color);
+            opacity: 0.72;
+            margin: 0 0 0.85rem;
+        }
+        .home-cta-banner {
+            display: flex;
+            align-items: center;
+            gap: 1.1rem;
+            background: linear-gradient(135deg, #e0f2fe 0%, #dbeafe 48%, #eff6ff 100%);
+            border: 1px solid #93c5fd;
+            border-radius: 16px;
+            padding: 1.35rem 1.6rem;
+            margin-top: 0.5rem;
+            box-shadow: 0 10px 28px color-mix(in srgb, #2563eb 12%, transparent);
+        }
+        .home-cta-banner .cta-icon {
+            font-size: 2.2rem;
+            line-height: 1;
+            flex-shrink: 0;
+        }
+        .home-cta-banner .cta-title {
+            font-size: 1.22rem;
+            font-weight: 800;
+            color: #1e3a8a;
+            margin: 0 0 0.35rem;
+            letter-spacing: 0.02em;
+        }
+        .home-cta-banner .cta-desc {
+            font-size: 0.95rem;
+            color: #1e40af;
+            margin: 0;
+            line-height: 1.6;
+        }
+        .home-cta-banner .cta-desc strong {
+            color: #1d4ed8;
+        }
         </style>
         """,
         unsafe_allow_html=True,
     )
 
 
+def render_module_flowchart():
+    flow_dot = """
+    digraph GachonModules {
+        graph [
+            rankdir=LR,
+            bgcolor="transparent",
+            splines=ortho,
+            nodesep=0.55,
+            ranksep=0.75,
+            fontname="Malgun Gothic"
+        ];
+        node [
+            shape=box,
+            style="rounded,filled",
+            fontname="Malgun Gothic",
+            fontsize=11,
+            margin="0.22,0.14"
+        ];
+        edge [color="#64748b", penwidth=1.2, fontname="Malgun Gothic", fontsize=10];
+
+        home [
+            label="🏠 홈 대시보드\\nGachon Finder Pro",
+            fillcolor="#dbeafe",
+            color="#2563eb"
+        ];
+        map_mod [
+            label="🗺️ 모듈 1 · 캠퍼스 지도\\nDijkstra · A* Search",
+            fillcolor="#ecfeff",
+            color="#0891b2"
+        ];
+        resource_mod [
+            label="📅 모듈 2 · 강의실·자원 관리\\nHash Table · BST · Quick Sort",
+            fillcolor="#f0fdf4",
+            color="#16a34a"
+        ];
+        barter_mod [
+            label="🔄 모듈 3 · G-Barter\\nDFS Cycle · Greedy · KMP",
+            fillcolor="#fff7ed",
+            color="#ea580c"
+        ];
+
+        home -> map_mod -> resource_mod -> barter_mod;
+        barter_mod -> home [style=dashed, label="통합 피드백"];
+    }
+    """
+    st.graphviz_chart(flow_dot, use_container_width=True)
+
+
+def asset_path(filename):
+    return os.path.join(ASSETS_DIR, filename)
+
+
 def render_welcome_page():
+    hero_path = asset_path("hero_campus_platform.png")
+    if os.path.exists(hero_path):
+        st.image(hero_path, use_container_width=True)
+
     st.markdown(
         """
         <div class="welcome-hero">
-            <div class="hero-eyebrow">Enterprise Resource Platform</div>
-            <h1 class="hero-title">GACHON FINDER PRO</h1>
-            <p class="hero-subtitle">
-                자원 관리 및 이동 경로 최적화 통합 시스템 (Enterprise Edition)
-            </p>
-            <p class="hero-desc">
-                가천대학교 캠퍼스 생태계를 위한 핵심 알고리즘(Core Algorithms) 기반 플랫폼으로,
-                공간 경로 탐색과 폐쇄형 교환 거래 조정을 지원합니다.
-            </p>
+            <div class="hero-content" style="border-radius:20px;">
+                <div class="hero-eyebrow">Enterprise Resource Platform</div>
+                <h1 class="hero-title">GACHON FINDER PRO</h1>
+                <p class="hero-subtitle">
+                    자원 관리 및 이동 경로 최적화 통합 시스템
+                </p>
+                <p class="hero-desc">
+                    가천대학교 캠퍼스 생태계를 위한 핵심 알고리즘(Core Algorithms) 기반 플랫폼으로,
+                    공간 경로 탐색과 폐쇄형 교환 거래 조정을 지원합니다.
+                </p>
+            </div>
         </div>
         """,
         unsafe_allow_html=True,
     )
 
+    showcase_path = asset_path("modules_showcase.png")
+    if os.path.exists(showcase_path):
+        st.markdown(
+            '<p class="section-heading">🎨 플랫폼 비주얼 개요 (VISUAL OVERVIEW)</p>',
+            unsafe_allow_html=True,
+        )
+        st.caption("지도 · 자원 · 교환 매칭을 하나의 캠퍼스 생태계로 연결합니다.")
+        st.image(showcase_path, use_container_width=True)
+
     st.markdown(
         '<p class="section-heading">📦 핵심 모듈 구조 (CORE MODULES)</p>',
         unsafe_allow_html=True,
     )
-    st.caption("2계층 모듈형 아키텍처 — Spatial Routing Engine & Trade Matching Engine")
+    st.caption("3계층 모듈형 아키텍처 — 지도 · 자원 · 교환 매칭 엔진")
 
-    col1, col2 = st.columns(2)
+    module_cards = [
+        {
+            "shell": "shell-map",
+            "tag": "tag-map",
+            "label": "Module 01",
+            "title": "캠퍼스 지도 분석",
+            "image": "module_navigation.png",
+            "desc": (
+                "<b>Algorithms:</b> Dijkstra, A* Search<br>"
+                "<b>Structures:</b> Adjacency List Graph<br>"
+                "<b>Scope:</b> Campus spatial routing & shortest-path visualization"
+            ),
+        },
+        {
+            "shell": "shell-resource",
+            "tag": "tag-resource",
+            "label": "Module 02",
+            "title": "강의실 · 자원 관리",
+            "image": "module_resource.png",
+            "desc": (
+                "<b>Algorithms:</b> Quick Sort, Binary Search<br>"
+                "<b>Structures:</b> Hash Table, BST<br>"
+                "<b>Scope:</b> Room lookup, reservation & capacity recommendation"
+            ),
+        },
+        {
+            "shell": "shell-barter",
+            "tag": "tag-barter",
+            "label": "Module 03",
+            "title": "G-Barter 교환 매칭",
+            "image": "module_barter.png",
+            "desc": (
+                "<b>Algorithms:</b> DFS Cycle, Greedy, KMP<br>"
+                "<b>Structures:</b> Directed Graph, MySQL<br>"
+                "<b>Scope:</b> Multi-party textbook barter orchestration"
+            ),
+        },
+    ]
 
-    with col1:
-        with st.container(border=True):
-            st.markdown('<span class="module-card-tag">Subsystem 01</span>', unsafe_allow_html=True)
-            st.markdown(
-                '<p class="module-card-title">모듈 1: 공간 경로 탐색 &amp; 자원 관리</p>',
-                unsafe_allow_html=True,
-            )
-            st.markdown(
-                '<p class="module-card-desc">'
-                '<b>Core Algorithms:</b> Dijkstra Shortest Path, A* Heuristic Search<br>'
-                '<b>Data Structures:</b> Adjacency List Graph, Hash Table (Chaining), Binary Search Tree<br>'
-                '<b>Operational Scope:</b> Campus spatial routing, publication inventory lookup, '
-                'and classroom resource allocation.'
-                '</p>',
-                unsafe_allow_html=True,
-            )
+    col1, col2, col3 = st.columns(3)
+    for col, card in zip([col1, col2, col3], module_cards):
+        image_path = asset_path(card["image"])
 
-    with col2:
-        with st.container(border=True):
-            st.markdown('<span class="module-card-tag">Subsystem 02</span>', unsafe_allow_html=True)
+        with col:
+            if os.path.exists(image_path):
+                st.image(image_path, use_container_width=True)
+
             st.markdown(
-                '<p class="module-card-title">모듈 2: G-Barter — 교환 매칭 시스템</p>',
-                unsafe_allow_html=True,
-            )
-            st.markdown(
-                '<p class="module-card-desc">'
-                '<b>Core Algorithms:</b> DFS Cycle Detection, Greedy Matching, KMP Pattern Search<br>'
-                '<b>Data Structures:</b> Directed Graph (NetworkX), MySQL Relational Store<br>'
-                '<b>Operational Scope:</b> Closed-loop textbook barter orchestration '
-                'and multi-party trade cycle discovery.'
-                '</p>',
+                f"""
+                <div class="module-card-shell {card['shell']}">
+                    <div class="module-card-body">
+                        <span class="module-card-tag {card['tag']}">{card['label']}</span>
+                        <p class="module-card-title">{card['title']}</p>
+                        <p class="module-card-desc">{card['desc']}</p>
+                    </div>
+                </div>
+                """,
                 unsafe_allow_html=True,
             )
 
     st.markdown("")
     st.markdown(
-        '<p class="section-heading">⚙️ 알고리즘 및 데이터 구조 사양 (TECHNICAL SPECS)</p>',
+        '<p class="section-heading">🔀 모듈 상호작용 플로우 (SYSTEM FLOW)</p>',
         unsafe_allow_html=True,
     )
-    st.caption("시스템에 구현된 각 알고리즘 엔진의 표준화된 기술 사양")
+    st.markdown(
+        '<p class="flow-section-caption">홈 대시보드에서 3개 모듈이 어떻게 연결되는지 한눈에 확인하세요.</p>',
+        unsafe_allow_html=True,
+    )
 
-    summary_rows = [
-        {
-            "Engine Name": "Campus Navigation Engine",
-            "Data Structures Applied": "Adjacency List Graph, Min-Heap Priority Queue",
-            "Algorithmic Complexity / Core Logic": "Dijkstra O((V+E) log V) · A* Heuristic Search",
-            "Target Objective": "Shortest-path spatial routing across campus topology",
-        },
-        {
-            "Engine Name": "Publication Resource Center",
-            "Data Structures Applied": "Chaining Hash Table, Binary Search Tree (BST)",
-            "Algorithmic Complexity / Core Logic": "O(1) Hash Lookup · Quick Sort O(n log n) · BST O(log n)",
-            "Target Objective": "Resource allocation, room ranking & capacity-based recommendation",
-        },
-        {
-            "Engine Name": "G-Barter Exchange Engine",
-            "Data Structures Applied": "Directed Graph (NetworkX), MySQL Relational Schema",
-            "Algorithmic Complexity / Core Logic": "DFS Cycle Detection O(V+E) · Greedy Matching · KMP Search",
-            "Target Objective": "Circular exchange loop discovery & multi-node trade orchestration",
-        },
-    ]
+    try:
+        render_module_flowchart()
+    except Exception as exc:
+        st.warning(f"Flowchart를 표시할 수 없습니다. Graphviz 설치 후 다시 시도하세요. ({exc})")
 
-    st.dataframe(summary_rows, use_container_width=True, hide_index=True)
-
-    st.success(
-        "시스템 시작: 왼쪽 **시스템 기능 메뉴**에서 원하는 모듈을 선택하여 알고리즘 엔진을 실행하세요."
+    st.markdown("")
+    st.markdown(
+        """
+        <div class="home-cta-banner">
+            <div class="cta-icon">🚀</div>
+            <div class="cta-copy">
+                <p class="cta-title">시스템 시작하기</p>
+                <p class="cta-desc">
+                    왼쪽 <strong>시스템 기능 메뉴</strong>에서
+                    <strong>캠퍼스 지도 분석</strong> · <strong>자원 관리</strong> ·
+                    <strong>G-Barter</strong> 모듈을 선택해 알고리즘 엔진을 실행하세요.
+                </p>
+            </div>
+        </div>
+        """,
+        unsafe_allow_html=True,
     )
 
 
@@ -405,7 +669,10 @@ def render_analytics_module():
 
 
 with st.sidebar:
-    st.markdown("### 시스템 기능 메뉴")
+    gachon_logo_path = asset_path("gachon_logo.png")
+    if os.path.exists(gachon_logo_path):
+        logo_col = st.columns([1, 2, 1])[1]
+        logo_col.image(gachon_logo_path, use_container_width=True)
     st.markdown("---")
     active_page = st.radio(
         "Menu",
