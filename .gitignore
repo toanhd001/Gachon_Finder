@@ -5,6 +5,10 @@ __pycache__/
 *.pyc
 .DS_Store
 .vscode/
-memory_member1.md
 .idea/
 .env
+*.pptx
+~$*
+presentation_*.html
+build_ppt.py
+memory_member1.md

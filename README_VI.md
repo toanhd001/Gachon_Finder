@@ -21,14 +21,19 @@ Máy tính đã cài đặt Python 3 (Khuyến khích bản mới nhất).
 git clone <URL_REPOSITORY_CỦA_BẠN>
 cd Gachon_Finder
 
-# Bước 2: Tạo môi trường ảo (Bắt buộc để tránh lỗi hệ thống trên Mac/Linux)
+# Bước 2: Tạo môi trường ảo
+# Trên Windows (dùng Python Launcher):
+py -m venv .venv
+# Trên macOS/Linux:
 python3 -m venv .venv
 
 # Bước 3: Kích hoạt môi trường ảo
+# Trên Windows (PowerShell):
+.venv\Scripts\Activate.ps1
+# Trên Windows (Command Prompt):
+.venv\Scripts\activate.bat
 # Trên macOS/Linux:
 source .venv/bin/activate
-# Trên Windows (Command Prompt):
-# .venv\Scripts\activate.bat
 
 # Bước 4: Cài đặt các thư viện bổ trợ
 pip install -r requirements.txt
