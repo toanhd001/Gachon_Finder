@@ -6,3 +6,5 @@ __pycache__/
 .DS_Store
 .vscode/
 memory_member1.md
+.idea/
+.env

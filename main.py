@@ -7,7 +7,12 @@ from modules.booking import RoomHashTable, BookingBST, quick_sort_rooms, binary_
 from modules.book_exchange import render_barter_ui
 
 # 실행 환경: Streamlit 웹 UI (요구사항 4번 - 실행 환경 명시)
-st.set_page_config(page_title="Gachon Campus Finder", page_icon="🏫", layout="wide")
+st.set_page_config(page_title="Gachon Finder Pro", page_icon="🦁", layout="wide")
+
+NAV_HOME = "🏠 홈"
+NAV_ANALYTICS = "📊 캠퍼스 지도 분석 & 자원 관리"
+NAV_BARTER = "🔄 자동 교재 교환 시스템 (G-Barter)"
+NAV_OPTIONS = [NAV_HOME, NAV_ANALYTICS, NAV_BARTER]
 
 # 데이터 로드
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -27,28 +32,220 @@ if 'room_handler' not in st.session_state:
 if 'booking_tree' not in st.session_state:
     st.session_state.booking_tree = BookingBST()
 
-# Title
-st.title("🏫 Gachon Campus Path & Resource Finder Pro")
-st.caption("2026 알고리즘 기말 프로젝트 결과물 - 각 멤버별 독립 모듈화 구현")
 
-# 멤버 3의 알고리즘 명칭을 실제 구현된 KMP로 수정
-tab1, tab2, tab3 = st.tabs([
-    "📍 [Member 1] 내비게이션 (Graph/Dijkstra/A*)",
-    "🔑 [Member 2] 강의실 관리 (Hash/BST/Sort)",
-    "🚨 [Member 3] 스마트 교재 물물교환 에코시스템 (DFS/Greedy/KMP)"
-])
+def inject_layout_styles():
+    st.markdown(
+        """
+        <style>
+        section[data-testid="stSidebar"] {
+            background-color: var(--background-color);
+            color: var(--text-color);
+        }
 
-# =====================================================================
-# TAB 1: Member 1 Logic
-# =====================================================================
-with tab1:
-    render_navigation_tab(gachon_graph)
+        section[data-testid="stSidebar"] .stMarkdown,
+        section[data-testid="stSidebar"] .stMarkdown p,
+        section[data-testid="stSidebar"] .stMarkdown h1,
+        section[data-testid="stSidebar"] .stMarkdown h2,
+        section[data-testid="stSidebar"] .stMarkdown h3,
+        section[data-testid="stSidebar"] [data-testid="stCaptionContainer"],
+        section[data-testid="stSidebar"] [data-testid="stCaptionContainer"] p,
+        section[data-testid="stSidebar"] label,
+        section[data-testid="stSidebar"] .stRadio label,
+        section[data-testid="stSidebar"] .stRadio label span,
+        section[data-testid="stSidebar"] .stRadio label p,
+        section[data-testid="stSidebar"] .stRadio div[role="radiogroup"] label {
+            color: var(--text-color);
+        }
 
-# =====================================================================
-# TAB 2: Member 2 Logic
-# =====================================================================
-with tab2:
-    st.header("Member 2 Classroom Operations Center")
+        section[data-testid="stSidebar"] .stRadio label {
+            font-weight: 600;
+        }
+
+        .welcome-hero {
+            background: linear-gradient(
+                135deg,
+                color-mix(in srgb, var(--secondary-background-color) 92%, #1e3a5f) 0%,
+                var(--secondary-background-color) 55%,
+                color-mix(in srgb, var(--secondary-background-color) 88%, #2563eb) 100%
+            );
+            border: 1px solid color-mix(in srgb, var(--text-color) 12%, transparent);
+            border-radius: 18px;
+            padding: 3rem 2.5rem 2.75rem;
+            margin-bottom: 2rem;
+            text-align: center;
+            box-shadow: 0 8px 32px color-mix(in srgb, #1e3a5f 8%, transparent);
+        }
+        .welcome-hero .hero-eyebrow {
+            font-size: 0.72rem;
+            font-weight: 700;
+            letter-spacing: 0.22em;
+            text-transform: uppercase;
+            color: color-mix(in srgb, var(--text-color) 55%, #2563eb);
+            margin-bottom: 0.85rem;
+        }
+        .welcome-hero .hero-title {
+            font-size: 2.65rem;
+            font-weight: 800;
+            letter-spacing: 0.06em;
+            color: var(--text-color);
+            margin: 0 0 0.65rem;
+            line-height: 1.15;
+        }
+        .welcome-hero .hero-subtitle {
+            font-size: 1.12rem;
+            font-weight: 600;
+            color: color-mix(in srgb, var(--text-color) 88%, #2563eb);
+            margin: 0 0 1.1rem;
+            line-height: 1.5;
+        }
+        .welcome-hero .hero-desc {
+            font-size: 0.98rem;
+            color: var(--text-color);
+            opacity: 0.82;
+            line-height: 1.75;
+            max-width: 820px;
+            margin: 0 auto;
+        }
+        .section-heading {
+            font-size: 1.05rem;
+            font-weight: 800;
+            letter-spacing: 0.04em;
+            color: var(--text-color);
+            margin: 0 0 0.35rem;
+        }
+        .module-card-title {
+            font-size: 1.08rem;
+            font-weight: 800;
+            color: var(--text-color);
+            margin-bottom: 0.65rem;
+            letter-spacing: 0.02em;
+        }
+        .module-card-tag {
+            display: inline-block;
+            font-size: 0.68rem;
+            font-weight: 700;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            color: #2563eb;
+            background: color-mix(in srgb, #2563eb 12%, transparent);
+            border: 1px solid color-mix(in srgb, #2563eb 28%, transparent);
+            border-radius: 999px;
+            padding: 0.2rem 0.65rem;
+            margin-bottom: 0.75rem;
+        }
+        .module-card-desc {
+            font-size: 0.9rem;
+            color: var(--text-color);
+            opacity: 0.82;
+            line-height: 1.65;
+        }
+        .module-card-desc b {
+            font-weight: 700;
+            opacity: 1;
+        }
+        </style>
+        """,
+        unsafe_allow_html=True,
+    )
+
+
+def render_welcome_page():
+    st.markdown(
+        """
+        <div class="welcome-hero">
+            <div class="hero-eyebrow">Enterprise Resource Platform</div>
+            <h1 class="hero-title">GACHON FINDER PRO</h1>
+            <p class="hero-subtitle">
+                자원 관리 및 이동 경로 최적화 통합 시스템 (Enterprise Edition)
+            </p>
+            <p class="hero-desc">
+                가천대학교 캠퍼스 생태계를 위한 핵심 알고리즘(Core Algorithms) 기반 플랫폼으로,
+                공간 경로 탐색과 폐쇄형 교환 거래 조정을 지원합니다.
+            </p>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+    st.markdown(
+        '<p class="section-heading">📦 핵심 모듈 구조 (CORE MODULES)</p>',
+        unsafe_allow_html=True,
+    )
+    st.caption("2계층 모듈형 아키텍처 — Spatial Routing Engine & Trade Matching Engine")
+
+    col1, col2 = st.columns(2)
+
+    with col1:
+        with st.container(border=True):
+            st.markdown('<span class="module-card-tag">Subsystem 01</span>', unsafe_allow_html=True)
+            st.markdown(
+                '<p class="module-card-title">모듈 1: 공간 경로 탐색 &amp; 자원 관리</p>',
+                unsafe_allow_html=True,
+            )
+            st.markdown(
+                '<p class="module-card-desc">'
+                '<b>Core Algorithms:</b> Dijkstra Shortest Path, A* Heuristic Search<br>'
+                '<b>Data Structures:</b> Adjacency List Graph, Hash Table (Chaining), Binary Search Tree<br>'
+                '<b>Operational Scope:</b> Campus spatial routing, publication inventory lookup, '
+                'and classroom resource allocation.'
+                '</p>',
+                unsafe_allow_html=True,
+            )
+
+    with col2:
+        with st.container(border=True):
+            st.markdown('<span class="module-card-tag">Subsystem 02</span>', unsafe_allow_html=True)
+            st.markdown(
+                '<p class="module-card-title">모듈 2: G-Barter — 교환 매칭 시스템</p>',
+                unsafe_allow_html=True,
+            )
+            st.markdown(
+                '<p class="module-card-desc">'
+                '<b>Core Algorithms:</b> DFS Cycle Detection, Greedy Matching, KMP Pattern Search<br>'
+                '<b>Data Structures:</b> Directed Graph (NetworkX), MySQL Relational Store<br>'
+                '<b>Operational Scope:</b> Closed-loop textbook barter orchestration '
+                'and multi-party trade cycle discovery.'
+                '</p>',
+                unsafe_allow_html=True,
+            )
+
+    st.markdown("")
+    st.markdown(
+        '<p class="section-heading">⚙️ 알고리즘 및 데이터 구조 사양 (TECHNICAL SPECS)</p>',
+        unsafe_allow_html=True,
+    )
+    st.caption("시스템에 구현된 각 알고리즘 엔진의 표준화된 기술 사양")
+
+    summary_rows = [
+        {
+            "Engine Name": "Campus Navigation Engine",
+            "Data Structures Applied": "Adjacency List Graph, Min-Heap Priority Queue",
+            "Algorithmic Complexity / Core Logic": "Dijkstra O((V+E) log V) · A* Heuristic Search",
+            "Target Objective": "Shortest-path spatial routing across campus topology",
+        },
+        {
+            "Engine Name": "Publication Resource Center",
+            "Data Structures Applied": "Chaining Hash Table, Binary Search Tree (BST)",
+            "Algorithmic Complexity / Core Logic": "O(1) Hash Lookup · Quick Sort O(n log n) · BST O(log n)",
+            "Target Objective": "Resource allocation, room ranking & capacity-based recommendation",
+        },
+        {
+            "Engine Name": "G-Barter Exchange Engine",
+            "Data Structures Applied": "Directed Graph (NetworkX), MySQL Relational Schema",
+            "Algorithmic Complexity / Core Logic": "DFS Cycle Detection O(V+E) · Greedy Matching · KMP Search",
+            "Target Objective": "Circular exchange loop discovery & multi-node trade orchestration",
+        },
+    ]
+
+    st.dataframe(summary_rows, use_container_width=True, hide_index=True)
+
+    st.success(
+        "시스템 시작: 왼쪽 **시스템 기능 메뉴**에서 원하는 모듈을 선택하여 알고리즘 엔진을 실행하세요."
+    )
+
+
+def render_analytics_publication_center():
+    st.header("📊 출판물 & 자원 관리 센터")
     st.caption("Hash Table lookup, BST reservations, Quick Sort ranking, Binary Search, and room recommendation.")
 
     rooms = st.session_state.room_handler.values()
@@ -185,8 +382,55 @@ with tab2:
         st.metric("Matching rooms", len(filtered_rooms))
         st.dataframe(filtered_rooms, use_container_width=True, hide_index=True)
 
+
 # =====================================================================
-# TAB 3: Member 3 Logic (독립 모듈화 완료)
+# Sidebar Navigation
 # =====================================================================
-with tab3:
+inject_layout_styles()
+
+def render_analytics_module():
+    st.header("📊 캠퍼스 지도 분석 & 자원 관리")
+    st.caption("캠퍼스 공간 분석 및 출판물·강의실 자원 통합 관리 플랫폼")
+
+    tab_map, tab_publication = st.tabs([
+        "🗺️ 캠퍼스 지도 분석",
+        "📚 출판물 & 강의실 관리",
+    ])
+
+    with tab_map:
+        render_navigation_tab(gachon_graph)
+
+    with tab_publication:
+        render_analytics_publication_center()
+
+
+with st.sidebar:
+    st.markdown("### 시스템 기능 메뉴")
+    st.markdown("---")
+    active_page = st.radio(
+        "Menu",
+        NAV_OPTIONS,
+        index=0,
+        label_visibility="collapsed",
+        key="sidebar_nav",
+    )
+    st.markdown("---")
+    st.caption("Gachon Finder Pro · 2026 Algorithm Project")
+
+# =====================================================================
+# Main Header
+# =====================================================================
+st.title("🦁 Gachon Finder Pro")
+st.caption("2026 알고리즘 기말 프로젝트 결과물 - 각 멤버별 독립 모듈화 구현")
+
+# =====================================================================
+# Page Routing
+# =====================================================================
+if active_page == NAV_HOME:
+    render_welcome_page()
+
+elif active_page == NAV_ANALYTICS:
+    render_analytics_module()
+
+elif active_page == NAV_BARTER:
     render_barter_ui()
