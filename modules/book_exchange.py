@@ -31,7 +31,8 @@ from modules.db_helper import (
 # [프로그램 완성코드 필수 기재 사항]
 # 1. 실행 환경: Streamlit 웹 애플리케이션 (Python 3.9+)
 # 2. 필수 라이브러리: streamlit, pandas, networkx, matplotlib
-# 3. Input 데이터: MySQL gachon_barter + 가천대학교 IT학과 학생 교재 물물교환 데이터
+# 3. 핵심 알고리즘: DFS Cycle Detection (NetworkX), KMP 문자열 매칭 (공개 거래소 검색)
+# 4. Input 데이터: MySQL gachon_barter + 가천대학교 IT학과 학생 교재 물물교환 데이터
 # ==========================================
 
 def logout_action():
@@ -77,6 +78,67 @@ def count_active_mismatches(data):
             mismatches += 1
 
     return mismatches
+
+
+def _build_kmp_lps(pattern):
+    lps = [0] * len(pattern)
+    prefix_len = 0
+    i = 1
+
+    while i < len(pattern):
+        if pattern[i] == pattern[prefix_len]:
+            prefix_len += 1
+            lps[i] = prefix_len
+            i += 1
+        elif prefix_len:
+            prefix_len = lps[prefix_len - 1]
+        else:
+            lps[i] = 0
+            i += 1
+
+    return lps
+
+
+def kmp_contains(text, pattern):
+    """KMP 문자열 매칭 — O(len(text) + len(pattern))"""
+    if not pattern:
+        return True
+
+    if not text:
+        return False
+
+    lps = _build_kmp_lps(pattern)
+    i = 0
+    j = 0
+
+    while i < len(text):
+        if text[i] == pattern[j]:
+            i += 1
+            j += 1
+
+            if j == len(pattern):
+                return True
+        elif j:
+            j = lps[j - 1]
+        else:
+            i += 1
+
+    return False
+
+
+def kmp_match_book_fields(book_name, wanted_book_name, query):
+    normalized_query = query.lower().replace(" ", "")
+
+    if not normalized_query:
+        return True
+
+    for field in (book_name, wanted_book_name):
+        normalized_text = field.lower().replace(" ", "")
+
+        if kmp_contains(normalized_text, normalized_query):
+            return True
+
+    return False
 
 
 def get_node_label(node_key, students_data):
@@ -597,12 +659,11 @@ def render_marketplace_tab(user, widget_prefix="student"):
         return
 
     if search:
-        q = search.lower().replace(" ", "")
         listings = [
             r for r in listings
-            if q in r["book_name"].lower().replace(" ", "")
-            or q in r["wanted_book_name"].lower().replace(" ", "")
+            if kmp_match_book_fields(r["book_name"], r["wanted_book_name"], search)
         ]
+
         if not listings:
             st.warning("입력한 키워드와 일치하는 교재를 찾을 수 없습니다.")
             render_external_book_recommendations(user, search_query=search)

@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>G-Barter · 자동 교재 교환 시스템 (Member 3)</title>
+<style>
+  :root {
+    --navy: #0f2747;
+    --navy-2: #1e3a5f;
+    --blue: #2563eb;
+    --blue-soft: #3b82f6;
+    --bg: #0b1220;
+    --card: #14213d;
+    --text: #e8eefb;
+    --muted: #9fb3d1;
+    --line: rgba(255, 255, 255, 0.12);
+    --accent: #38bdf8;
+    --good: #34d399;
+    --warn: #fbbf24;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    height: 100%;
+    font-family: "Malgun Gothic", "Apple SD Gothic Neo", "Segoe UI", sans-serif;
+    background: radial-gradient(circle at 20% 10%, #16243f 0%, var(--bg) 55%);
+    color: var(--text);
+    overflow: hidden;
+  }
+
+  .stage {
+    position: relative;
+    height: 100vh;
+    width: 100vw;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .slide {
+    position: absolute;
+    inset: 0;
+    padding: 4.5vh 7vw;
+    display: none;
+    flex-direction: column;
+    justify-content: center;
+    animation: fade 0.4s ease;
+  }
+
+  .slide.active { display: flex; }
+
+  @keyframes fade {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .eyebrow {
+    font-size: 0.95rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--accent);
+    font-weight: 700;
+    margin-bottom: 1.1rem;
+  }
+
+  h1 {
+    font-size: 3.4rem;
+    line-height: 1.12;
+    margin-bottom: 1.2rem;
+    background: linear-gradient(120deg, #ffffff 0%, #bcd4ff 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  h2 {
+    font-size: 2.3rem;
+    margin-bottom: 1.6rem;
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+  }
+
+  h2 .num {
+    font-size: 1.1rem;
+    color: var(--bg);
+    background: var(--accent);
+    border-radius: 8px;
+    padding: 0.3rem 0.7rem;
+    font-weight: 800;
+  }
+
+  .sub { font-size: 1.35rem; color: var(--muted); margin-bottom: 1.6rem; }
+
+  .grid { display: grid; gap: 1.1rem; }
+  .grid-2 { grid-template-columns: 1fr 1fr; }
+  .grid-3 { grid-template-columns: repeat(3, 1fr); }
+  .grid-4 { grid-template-columns: repeat(4, 1fr); }
+
+  .card {
+    background: linear-gradient(160deg, var(--card) 0%, #0f1b33 100%);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 1.4rem 1.5rem;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+  }
+
+  .card h3 {
+    font-size: 1.25rem;
+    margin-bottom: 0.55rem;
+    color: #fff;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .card p, .card li { font-size: 1.08rem; color: var(--muted); line-height: 1.55; }
+  .card .tag {
+    display: inline-block;
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: var(--accent);
+    background: rgba(56, 189, 248, 0.12);
+    border: 1px solid rgba(56, 189, 248, 0.3);
+    padding: 0.18rem 0.6rem;
+    border-radius: 999px;
+    margin-bottom: 0.7rem;
+  }
+
+  ul { padding-left: 1.2rem; }
+  li { margin-bottom: 0.4rem; }
+  b, strong { color: #fff; }
+
+  .flow {
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+    flex-wrap: wrap;
+    font-size: 1.15rem;
+  }
+  .node {
+    background: linear-gradient(160deg, #1d3358, #16294a);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 0.9rem 1.1rem;
+    text-align: center;
+    min-width: 130px;
+  }
+  .node small { display: block; color: var(--accent); font-size: 0.85rem; margin-top: 0.2rem; }
+  .arrow { color: var(--accent); font-size: 1.6rem; }
+
+  code, pre {
+    font-family: "Consolas", "D2Coding", monospace;
+  }
+  pre {
+    background: #0a1426;
+    border: 1px solid var(--line);
+    border-left: 4px solid var(--accent);
+    border-radius: 10px;
+    padding: 1rem 1.2rem;
+    font-size: 1.02rem;
+    color: #cfe0ff;
+    overflow: auto;
+    line-height: 1.5;
+  }
+  .kw { color: #ff9aa2; }
+  .fn { color: #82e0aa; }
+  .cmt { color: #6b7fa3; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 1.05rem; }
+  th, td { text-align: left; padding: 0.7rem 0.9rem; border-bottom: 1px solid var(--line); }
+  th { color: var(--accent); font-size: 0.95rem; letter-spacing: 0.04em; }
+  td { color: var(--muted); }
+  td b { color: #fff; }
+
+  .pmi { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.1rem; }
+  .pmi .card { border-top: 3px solid var(--blue); }
+  .pmi .plus { border-top-color: var(--good); }
+  .pmi .minus { border-top-color: var(--warn); }
+  .pmi .inter { border-top-color: var(--accent); }
+
+  .title-meta { margin-top: 2rem; font-size: 1.3rem; color: var(--muted); }
+  .title-meta span { color: #fff; font-weight: 600; }
+  .badge-row { display: flex; gap: 0.7rem; margin-top: 1.6rem; flex-wrap: wrap; }
+  .badge {
+    background: rgba(37, 99, 235, 0.18);
+    border: 1px solid rgba(59, 130, 246, 0.4);
+    color: #cfe0ff;
+    padding: 0.5rem 1rem;
+    border-radius: 999px;
+    font-size: 1rem;
+    font-weight: 600;
+  }
+
+  /* footer / progress / nav */
+  .footer {
+    position: fixed;
+    bottom: 1.4vh;
+    left: 0; right: 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0 7vw;
+    font-size: 0.9rem;
+    color: var(--muted);
+    z-index: 10;
+  }
+  .progress {
+    position: fixed;
+    top: 0; left: 0;
+    height: 4px;
+    background: linear-gradient(90deg, var(--accent), var(--blue));
+    transition: width 0.3s ease;
+    z-index: 20;
+  }
+  .dots { display: flex; gap: 6px; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--line); }
+  .dot.on { background: var(--accent); }
+
+  .hint {
+    position: fixed;
+    bottom: 1.2vh;
+    left: 50%;
+    transform: translateX(-50%);
+    color: #5a6f93;
+    font-size: 0.82rem;
+    z-index: 10;
+  }
+
+  /* speaker notes */
+  .notes {
+    position: fixed;
+    inset: 0;
+    background: rgba(5, 9, 18, 0.96);
+    color: #d6e2f7;
+    padding: 6vh 10vw;
+    display: none;
+    z-index: 50;
+    font-size: 1.25rem;
+    line-height: 1.7;
+    overflow: auto;
+  }
+  .notes.show { display: block; }
+  .notes h3 { color: var(--accent); margin-bottom: 1rem; font-size: 1.6rem; }
+  .notes li { margin-bottom: 0.8rem; }
+  .notes .close { color: #5a6f93; font-size: 1rem; margin-top: 2rem; }
+</style>
+</head>
+<body>
+<div class="progress" id="progress"></div>
+
+<div class="stage" id="stage">
+
+  <!-- 1. TITLE -->
+  <section class="slide active">
+    <div class="eyebrow">Gachon Finder Pro · Member 3</div>
+    <h1>G-Barter<br />자동 교재 교환 시스템</h1>
+    <p class="sub">MySQL · 유향 그래프 · KMP 검색 · DFS 사이클 탐지</p>
+    <div class="title-meta">
+      팀명: <span>[팀명 입력]</span> &nbsp;|&nbsp; 발표자: <span>쩐득롱 (202339835)</span>
+    </div>
+    <div class="badge-row">
+      <span class="badge">자료구조 2종</span>
+      <span class="badge">알고리즘 3종</span>
+      <span class="badge">Streamlit + MySQL</span>
+    </div>
+  </section>
+
+  <!-- 2. PROBLEM -->
+  <section class="slide">
+    <h2><span class="num">02</span>프로토타입 설명 — What / Who / When / Why</h2>
+    <div class="grid grid-4">
+      <div class="card"><span class="tag">WHAT</span><p>보유·필요 교재를 등록하면 <b>교환 사이클</b>을 자동 매칭</p></div>
+      <div class="card"><span class="tag">WHO</span><p>가천대학교 <b>IT학과 재학생</b></p></div>
+      <div class="card"><span class="tag">WHEN</span><p>개강 전 <b>중고 교재</b>가 필요할 때</p></div>
+      <div class="card"><span class="tag">WHY</span><p>중복 구매·<b>자원 낭비 감소</b></p></div>
+    </div>
+    <div class="card" style="margin-top:1.4rem">
+      <h3>🔁 핵심 아이디어 — 1:1이 안 되면, 사이클로</h3>
+      <div class="flow" style="margin-top:0.8rem">
+        <div class="node">쩐득롱<small>자료구조 → 알고리즘</small></div>
+        <span class="arrow">➜</span>
+        <div class="node">박지훈<small>알고리즘 → 웹</small></div>
+        <span class="arrow">➜</span>
+        <div class="node">이서연<small>웹 → 운영체제</small></div>
+        <span class="arrow">➜</span>
+        <div class="node">김민준<small>운영체제 → 자료구조</small></div>
+        <span class="arrow">↩</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. ARCHITECTURE -->
+  <section class="slide">
+    <h2><span class="num">03</span>시스템 아키텍처 & 설계</h2>
+    <p class="sub">파일: <b>book_exchange.py</b> + <b>db_helper.py</b> · 사이드바 "자동 교재 교환 시스템 (G-Barter)"</p>
+    <div class="flow" style="margin-bottom:1.8rem">
+      <div class="node">Streamlit UI<small>3 Tabs</small></div>
+      <span class="arrow">⇄</span>
+      <div class="node">book_exchange.py<small>로직 계층</small></div>
+      <span class="arrow">⇄</span>
+      <div class="node">MySQL<small>gachon_barter</small></div>
+    </div>
+    <div class="grid grid-3">
+      <div class="card"><h3>📦 Tab 1</h3><p>개인 교재 리소스 관리<br /><b>보유 / 필요 CRUD</b></p></div>
+      <div class="card"><h3>🛒 Tab 2</h3><p>공개 교재 거래소<br /><b>KMP 문자열 검색</b></p></div>
+      <div class="card"><h3>🗺️ Tab 3</h3><p>교환 사이클 최적화<br /><b>DFS + 그래프 시각화</b></p></div>
+    </div>
+  </section>
+
+  <!-- 4. DATA STRUCTURES -->
+  <section class="slide">
+    <h2><span class="num">04</span>자료구조 (2종) — 어디에 / 왜</h2>
+    <div class="grid grid-2">
+      <div class="card">
+        <span class="tag">자료구조 1</span>
+        <h3>🔗 방향 그래프 (Directed Graph)</h3>
+        <ul>
+          <li><b>위치:</b> <code>find_barter_cycles()</code> — NetworkX <code>DiGraph</code></li>
+          <li><b>노드:</b> (학생, 보유 교재) 쌍</li>
+          <li><b>간선:</b> A의 <code>has</code> == B의 <code>wants</code> → A→B</li>
+          <li><b>이유:</b> 교환은 <b>한 방향</b> → 유향 그래프가 자연스러움</li>
+        </ul>
+      </div>
+      <div class="card">
+        <span class="tag">자료구조 2</span>
+        <h3>🗄️ MySQL 관계형 DB</h3>
+        <ul>
+          <li><b>테이블:</b> <code>students</code>, <code>books</code>, <code>wishlist</code></li>
+          <li><b>위치:</b> <code>db_helper.py</code></li>
+          <li><b>이유:</b> Streamlit은 rerun마다 상태 초기화 →
+            <b>영구 저장</b> 필요</li>
+        </ul>
+      </div>
+    </div>
+    <pre style="margin-top:1.3rem"><span class="cmt"># 간선 생성: 보유 == 상대의 필요</span>
+<span class="kw">for</span> u <span class="kw">in</span> data:
+    <span class="kw">for</span> v <span class="kw">in</span> data:
+        <span class="kw">if</span> u != v <span class="kw">and</span> data[u][<span class="fn">"has"</span>] == data[v][<span class="fn">"wants"</span>]:
+            graph[u].append(v)</pre>
+  </section>
+
+  <!-- 5. ALGORITHMS -->
+  <section class="slide">
+    <h2><span class="num">05</span>알고리즘 (3종) — 어디에 / 왜</h2>
+    <div class="grid grid-3">
+      <div class="card">
+        <span class="tag">KMP · O(n+m)</span>
+        <h3>🔍 문자열 매칭</h3>
+        <p><b>위치:</b> Tab 2 <code>kmp_match_book_fields()</code></p>
+        <p><b>역할:</b> 거래소 교재명 부분 검색</p>
+        <p><b>왜:</b> LPS 배열로 불필요한 비교 생략, 단순 <code>in</code> 대신 알고리즘 구현 요구 충족</p>
+      </div>
+      <div class="card">
+        <span class="tag">DFS</span>
+        <h3>🔁 사이클 탐지</h3>
+        <p><b>위치:</b> <code>nx.simple_cycles(G)</code></p>
+        <p><b>역할:</b> 닫힌 교환 경로 탐색</p>
+        <p><b>왜:</b> 사이클 탐지는 깊이 우선 탐색의 전형적 응용</p>
+      </div>
+      <div class="card">
+        <span class="tag">Greedy</span>
+        <h3>⚡ 최단 사이클 선택</h3>
+        <p><b>위치:</b> <code>find_user_cycles()</code></p>
+        <p><b>역할:</b> <code>sort(key=len)</code> → 가장 짧은 사이클 우선</p>
+        <p><b>왜:</b> 거래 참여 인원 최소화</p>
+      </div>
+    </div>
+    <pre style="margin-top:1.2rem"><span class="cmt"># KMP — LPS 테이블 기반 선형 매칭</span>
+<span class="kw">if</span> <span class="fn">kmp_contains</span>(normalized_text, normalized_query):
+    <span class="kw">return</span> <span class="kw">True</span></pre>
+  </section>
+
+  <!-- 6. INPUT DATA -->
+  <section class="slide">
+    <h2><span class="num">06</span>Input 데이터</h2>
+    <table>
+      <tr><th>항목</th><th>내용</th></tr>
+      <tr><td><b>형식</b></td><td>MySQL <code>gachon_barter</code> + JSON seed 데이터</td></tr>
+      <tr><td><b>출처</b></td><td>가천대 IT학과 교재명 (자료구조, 알고리즘, 운영체제, 데이터베이스 …)</td></tr>
+      <tr><td><b>시연 데이터</b></td><td>Mock 학생 10명 + 관리자 1명 (학번 202339835)</td></tr>
+      <tr><td><b>보장 시나리오</b></td><td>4인 폐쇄형 교환 사이클이 항상 존재하도록 seed 설계</td></tr>
+      <tr><td><b>실행</b></td><td><code>streamlit run main.py</code> → 사이드바 G-Barter</td></tr>
+    </table>
+  </section>
+
+  <!-- 7. DEMO -->
+  <section class="slide">
+    <h2><span class="num">07</span>라이브 데모 시나리오</h2>
+    <div class="grid grid-2">
+      <div class="card"><h3>① 로그인</h3><p>학번 <b>202339835</b> / 비밀번호 <b>000807</b> (관리자)</p></div>
+      <div class="card"><h3>② Tab 1 — 개인 리소스</h3><p>보유 / 필요 2열 구조 확인</p></div>
+      <div class="card"><h3>③ Tab 2 — KMP 검색</h3><p>"<b>알고리즘</b>" 입력 → 매칭된 거래 필터</p></div>
+      <div class="card" style="border-color:var(--accent)"><h3>④ Tab 3 — DFS 엔진 ⭐</h3><p>엔진 가동 → <b>4인 사이클</b> + 다이어그램 + 연락망</p></div>
+    </div>
+    <div class="card" style="margin-top:1.3rem;border-left:4px solid var(--warn)">
+      <p>💡 <b>Plan B:</b> 사이클이 없으면 → 알라딘·쿠팡·교보 <b>외부 추천(fallback)</b> 시연</p>
+    </div>
+  </section>
+
+  <!-- 8. CONCLUSION + PMI -->
+  <section class="slide">
+    <h2><span class="num">08</span>결론 & 배운 점 (PMI)</h2>
+    <div class="card" style="margin-bottom:1.4rem">
+      <p style="font-size:1.25rem;color:#fff">G-Barter = <b>MySQL + 유향 그래프 + KMP + DFS</b>로
+        캠퍼스 교재 교환을 자동화한 프로토타입</p>
+    </div>
+    <div class="pmi">
+      <div class="card plus"><h3>➕ Plus</h3><p>이론(DFS·KMP)을 실제 UI에 연결해 시연 가능</p></div>
+      <div class="card minus"><h3>➖ Minus</h3><p>Streamlit rerun·DB seed 버그 → cache·session으로 해결</p></div>
+      <div class="card inter"><h3>💡 Interesting</h3><p>책 이름 일치만으로 다자간 교환 네트워크 모델링 가능</p></div>
+    </div>
+    <p class="sub" style="margin-top:1.8rem;text-align:center">감사합니다 — 질문 환영합니다 🙏</p>
+  </section>
+
+</div>
+
+<!-- speaker notes overlay -->
+<div class="notes" id="notes">
+  <h3 id="notes-title">발표 노트</h3>
+  <div id="notes-body"></div>
+  <p class="close">[S] 키를 다시 눌러 닫기</p>
+</div>
+
+<div class="footer">
+  <div>G-Barter · Member 3</div>
+  <div class="dots" id="dots"></div>
+  <div><span id="cur">1</span> / <span id="total">8</span></div>
+</div>
+<div class="hint">← → 이동 · S 발표노트 · F 전체화면</div>
+
+<script>
+  const slides = Array.from(document.querySelectorAll('.slide'));
+  const total = slides.length;
+  let idx = 0;
+
+  const notesData = [
+    "발표자: 쩐득롱입니다. 한 문장 인사 후 바로 모듈 소개로 넘어갑니다. '저는 Gachon Finder Pro의 세 번째 모듈 G-Barter를 담당했습니다.'",
+    "문제 정의가 핵심. A는 자료구조를 갖고 알고리즘이 필요하고… 1:1로는 안 되지만 사이클이면 모두 만족. 아래 4명 예시를 손으로 가리키며 설명.",
+    "내가 설계했다는 점을 강조. UI ↔ 로직 ↔ MySQL 3계층. 탭 이름은 앱에 있는 실제 이름 그대로 말하기.",
+    "채점 핵심 슬라이드. 각 자료구조마다 '어디에 / 왜'를 반드시 말하기. 노드=학생·책, 간선=보유==상대의 필요.",
+    "알고리즘 3종. KMP는 왜 in 대신 쓰는지(알고리즘 구현 요구), DFS는 사이클 탐지, Greedy는 최단 사이클. 질문 대비.",
+    "Input 데이터 출처와 형식. 4인 사이클이 항상 나오도록 seed를 설계했다는 점이 데모 안정성의 핵심.",
+    "실제 데모. 순서대로 진행하고 신규 등록은 피하기(DB 오류 방지). 사이클 없으면 Plan B 외부 추천 시연.",
+    "결론 1문장 + PMI 3개. Minus(버그)를 어떻게 해결했는지가 '배운 점' 점수의 핵심. 마지막에 질문 받기."
+  ];
+
+  function render() {
+    slides.forEach((s, i) => s.classList.toggle('active', i === idx));
+    document.getElementById('cur').textContent = idx + 1;
+    document.getElementById('progress').style.width = ((idx + 1) / total * 100) + '%';
+    document.querySelectorAll('.dot').forEach((d, i) => d.classList.toggle('on', i === idx));
+    document.getElementById('notes-body').innerHTML = '<p>' + notesData[idx] + '</p>';
+    document.getElementById('notes-title').textContent = 'Slide ' + (idx + 1) + ' 발표 노트';
+  }
+
+  function go(n) { idx = Math.max(0, Math.min(total - 1, n)); render(); }
+
+  // build dots + total
+  document.getElementById('total').textContent = total;
+  const dots = document.getElementById('dots');
+  slides.forEach((_, i) => {
+    const d = document.createElement('div');
+    d.className = 'dot';
+    d.onclick = () => go(i);
+    dots.appendChild(d);
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') { e.preventDefault(); go(idx + 1); }
+    else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); go(idx - 1); }
+    else if (e.key === 'Home') go(0);
+    else if (e.key === 'End') go(total - 1);
+    else if (e.key.toLowerCase() === 's') document.getElementById('notes').classList.toggle('show');
+    else if (e.key.toLowerCase() === 'f') {
+      if (!document.fullscreenElement) document.documentElement.requestFullscreen();
+      else document.exitFullscreen();
+    }
+  });
+
+  // touch swipe
+  let tx = 0;
+  document.addEventListener('touchstart', (e) => tx = e.touches[0].clientX);
+  document.addEventListener('touchend', (e) => {
+    const dx = e.changedTouches[0].clientX - tx;
+    if (dx < -50) go(idx + 1);
+    else if (dx > 50) go(idx - 1);
+  });
+
+  render();
+</script>
+</body>
+</html>

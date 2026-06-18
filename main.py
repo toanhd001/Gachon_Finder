@@ -7,12 +7,17 @@ from modules.booking import RoomHashTable, BookingBST, quick_sort_rooms, binary_
 from modules.book_exchange import render_barter_ui
 
 # 실행 환경: Streamlit 웹 UI (요구사항 4번 - 실행 환경 명시)
+<<<<<<< HEAD
 st.set_page_config(page_title="Gachon Finder Pro", page_icon="🦁", layout="wide")
 
 NAV_HOME = "🏠 홈"
 NAV_ANALYTICS = "📊 캠퍼스 지도 분석 & 자원 관리"
 NAV_BARTER = "🔄 자동 교재 교환 시스템 (G-Barter)"
 NAV_OPTIONS = [NAV_HOME, NAV_ANALYTICS, NAV_BARTER]
+=======
+# CRITICAL: layout="wide" prevents container compression
+st.set_page_config(page_title="Gachon Campus Finder", page_icon="🏫", layout="wide")
+>>>>>>> 825d60162aa3cb1156238e9b192f1fa98a5279b9
 
 # 데이터 로드
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
