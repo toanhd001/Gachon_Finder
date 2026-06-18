@@ -111,6 +111,19 @@ MYSQL_DATABASE=gachon_barter
 
 아래 명령어를 순서대로 실행하면 로컬 환경에서 `Gachon Finder Pro`를 실행할 수 있습니다.
 
+### Prerequisites
+
+- **Python 3.10 이상** (필수)
+- **MySQL Server** (`G-Barter` 모듈 사용 시)
+- `python3` / `py` / `python` 중 하나는 OS에 맞게 사용 가능해야 합니다.
+
+| OS | 권장 명령어 |
+| --- | --- |
+| **Windows** | `py` (Python Launcher) |
+| **macOS / Linux** | `python3` |
+
+> Windows에서는 `python3` 명령이 동작하지 않는 경우가 많습니다. 이 경우 `py`를 사용하세요.
+
 ### Step 1: Clone The Repository
 
 ```bash
@@ -120,20 +133,25 @@ cd Gachon_Finder
 
 ### Step 2: Create And Activate Virtual Environment
 
-```bash
-python -m venv .venv
-```
-
-#### Windows PowerShell
+#### Windows (PowerShell)
 
 ```powershell
+py -m venv .venv
 .venv\Scripts\Activate.ps1
 ```
 
 #### macOS / Linux
 
 ```bash
+python3 -m venv .venv
 source .venv/bin/activate
+```
+
+#### Windows (Command Prompt)
+
+```bat
+py -m venv .venv
+.venv\Scripts\activate.bat
 ```
 
 ### Step 3: Install Requirements
